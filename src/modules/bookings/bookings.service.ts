@@ -88,13 +88,13 @@ const bookingInclude = {
   },
 };
 
-async function getCustomerProfile(userId: string) {
+async function getCustomerProfile(userId: number) {
   const profile = await prisma.customerProfile.findUnique({ where: { userId } });
   if (!profile) throw new AppError('Customer profile not found', 404);
   return profile;
 }
 
-async function getOwnerShopIds(userId: string) {
+async function getOwnerShopIds(userId: number) {
   const owner = await prisma.shopOwnerProfile.findUnique({
     where: { userId },
     include: { shops: { where: { deletedAt: null }, select: { id: true } } },
@@ -103,7 +103,7 @@ async function getOwnerShopIds(userId: string) {
   return { owner, shopIds: owner.shops.map((s) => s.id) };
 }
 
-async function getBookingOrThrow(id: string) {
+async function getBookingOrThrow(id: number) {
   const booking = await prisma.booking.findUnique({
     where: { id },
     include: bookingInclude,
@@ -112,7 +112,7 @@ async function getBookingOrThrow(id: string) {
   return booking;
 }
 
-async function assertOwnerBookingAccess(bookingId: string, userId: string, role: UserRole) {
+async function assertOwnerBookingAccess(bookingId: number, userId: number, role: UserRole) {
   const booking = await getBookingOrThrow(bookingId);
   if (role === UserRole.ADMIN) return booking;
   const { shopIds } = await getOwnerShopIds(userId);
@@ -122,7 +122,7 @@ async function assertOwnerBookingAccess(bookingId: string, userId: string, role:
   return booking;
 }
 
-async function assertCustomerBookingAccess(bookingId: string, userId: string) {
+async function assertCustomerBookingAccess(bookingId: number, userId: number) {
   const booking = await getBookingOrThrow(bookingId);
   const customer = await getCustomerProfile(userId);
   if (booking.customerId !== customer.id) {
@@ -132,10 +132,10 @@ async function assertCustomerBookingAccess(bookingId: string, userId: string) {
 }
 
 async function logStatus(
-  bookingId: string,
+  bookingId: number,
   fromStatus: BookingStatus | null,
   toStatus: BookingStatus,
-  changedBy?: string,
+  changedBy?: number,
   note?: string,
 ) {
   await prisma.orderStatusHistory.create({
@@ -144,19 +144,19 @@ async function logStatus(
 }
 
 export async function createBooking(
-  userId: string,
+  userId: number,
   input: {
-    shopId: string;
+    shopId: number;
     bookingType: BookingType;
     vehicleType: VehicleType;
-    vehicleId?: string;
+    vehicleId?: number;
     issueDescription?: string;
     issueImages?: string[];
     customerLat?: number;
     customerLng?: number;
     customerAddress?: string;
-    serviceIds?: string[];
-    packageId?: string;
+    serviceIds?: number[];
+    packageId?: number;
     scheduledAt?: string;
   },
 ) {
@@ -182,11 +182,11 @@ export async function createBooking(
 
   let subtotal = 0;
   let discountTotal = 0;
-  const serviceSnaps: Array<{ serviceId: string; name: string; price: number; durationMin: number }> =
+  const serviceSnaps: Array<{ serviceId: number; name: string; price: number; durationMin: number }> =
     [];
   let packageSnap:
     | {
-        packageId: string;
+        packageId: number;
         name: string;
         originalPrice: number;
         discountAmount: number;
@@ -322,7 +322,7 @@ export async function createBooking(
 }
 
 export async function listCustomerBookings(
-  userId: string,
+  userId: number,
   query: { status?: string; page?: number; limit?: number },
 ) {
   const customer = await getCustomerProfile(userId);
@@ -354,8 +354,8 @@ export async function listCustomerBookings(
 }
 
 export async function listOwnerBookings(
-  userId: string,
-  query: { status?: string; page?: number; limit?: number; shopId?: string },
+  userId: number,
+  query: { status?: string; page?: number; limit?: number; shopId?: number },
 ) {
   const { shopIds } = await getOwnerShopIds(userId);
   const page = Math.max(1, Number(query.page) || 1);
@@ -385,7 +385,7 @@ export async function listOwnerBookings(
   return { items, pagination: { page, limit, total, pages: Math.ceil(total / limit) || 1 } };
 }
 
-export async function getBooking(id: string, userId: string, role: UserRole) {
+export async function getBooking(id: number, userId: number, role: UserRole) {
   if (role === UserRole.CUSTOMER) return assertCustomerBookingAccess(id, userId);
   if (role === UserRole.SHOP_OWNER || role === UserRole.ADMIN) {
     return assertOwnerBookingAccess(id, userId, role);
@@ -401,7 +401,7 @@ export async function getBooking(id: string, userId: string, role: UserRole) {
   throw new AppError('Not allowed', 403);
 }
 
-export async function acceptBooking(id: string, userId: string, role: UserRole) {
+export async function acceptBooking(id: number, userId: number, role: UserRole) {
   const booking = await assertOwnerBookingAccess(id, userId, role);
   assertTransition(booking.status, BookingStatus.ACCEPTED);
 
@@ -424,8 +424,8 @@ export async function acceptBooking(id: string, userId: string, role: UserRole) 
 }
 
 export async function rejectBooking(
-  id: string,
-  userId: string,
+  id: number,
+  userId: number,
   role: UserRole,
   reason?: string,
 ) {
@@ -451,10 +451,10 @@ export async function rejectBooking(
 }
 
 export async function assignMechanic(
-  id: string,
-  userId: string,
+  id: number,
+  userId: number,
   role: UserRole,
-  staffId: string,
+  staffId: number,
 ) {
   const booking = await assertOwnerBookingAccess(id, userId, role);
 
@@ -558,8 +558,8 @@ export async function assignMechanic(
 }
 
 export async function cancelBooking(
-  id: string,
-  userId: string,
+  id: number,
+  userId: number,
   role: UserRole,
   reason?: string,
 ) {
@@ -617,8 +617,8 @@ export async function cancelBooking(
 }
 
 export async function advanceStatus(
-  id: string,
-  userId: string,
+  id: number,
+  userId: number,
   role: UserRole,
   status: BookingStatus,
   note?: string,
@@ -685,8 +685,8 @@ export async function advanceStatus(
 
 /** Owner marks job done and sends bill amount. Customer must pay next. */
 export async function submitPayment(
-  id: string,
-  userId: string,
+  id: number,
+  userId: number,
   role: UserRole,
   input: { amount: number; notes?: string },
 ) {
@@ -757,8 +757,8 @@ export async function submitPayment(
 
 /** Customer submits payment (method). Booking stays open until owner verifies. */
 export async function customerSubmitPayment(
-  id: string,
-  userId: string,
+  id: number,
+  userId: number,
   input: {
     method: PaymentMethod;
     transactionId?: string;
@@ -882,8 +882,8 @@ export async function customerSubmitPayment(
 
 /** Owner verifies customer payment → COMPLETED only when received. */
 export async function confirmPayment(
-  id: string,
-  userId: string,
+  id: number,
+  userId: number,
   role: UserRole,
   received: boolean,
   note?: string,

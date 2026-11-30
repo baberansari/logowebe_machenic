@@ -12,10 +12,10 @@ export const updateProfileValidation = [
 ];
 
 export const updateStatusValidation = [
-  param('id').isUUID().withMessage('Invalid user id'),
+  param('id').isInt({ min: 1 }).toInt().withMessage('Invalid user id'),
   body('accountStatus')
     .isIn(['ACTIVE', 'INACTIVE', 'SUSPENDED'])
     .withMessage('Invalid account status'),
 ];
 
-export const userIdParam = [param('id').isUUID().withMessage('Invalid user id')];
+export const userIdParam = [param('id').isInt({ min: 1 }).toInt().withMessage('Invalid user id')];

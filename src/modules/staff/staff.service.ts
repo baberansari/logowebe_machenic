@@ -56,7 +56,7 @@ const staffInclude = {
   },
 } satisfies Prisma.StaffInclude;
 
-async function assertOwnerOfShop(shopId: string, userId: string, role: UserRole) {
+async function assertOwnerOfShop(shopId: number, userId: number, role: UserRole) {
   const shop = await prisma.shop.findFirst({
     where: { id: shopId, deletedAt: null },
     include: { owner: true },
@@ -68,7 +68,7 @@ async function assertOwnerOfShop(shopId: string, userId: string, role: UserRole)
   return shop;
 }
 
-async function assertStaffAccess(staffId: string, userId: string, role: UserRole) {
+async function assertStaffAccess(staffId: number, userId: number, role: UserRole) {
   const staff = await prisma.staff.findFirst({
     where: { id: staffId, deletedAt: null },
     include: staffInclude,
@@ -89,10 +89,10 @@ async function assertStaffAccess(staffId: string, userId: string, role: UserRole
 }
 
 export async function createStaff(
-  actorId: string,
+  actorId: number,
   role: UserRole,
   input: {
-    shopId: string;
+    shopId: number;
     fullName: string;
     email: string;
     phone: string;
@@ -148,7 +148,7 @@ export async function createStaff(
   return staff;
 }
 
-export async function listStaffByShop(shopId: string, actorId: string, role: UserRole) {
+export async function listStaffByShop(shopId: number, actorId: number, role: UserRole) {
   if (role === UserRole.SHOP_OWNER || role === UserRole.ADMIN) {
     await assertOwnerOfShop(shopId, actorId, role);
   }
@@ -160,7 +160,7 @@ export async function listStaffByShop(shopId: string, actorId: string, role: Use
   });
 }
 
-export async function listMyStaff(actorId: string) {
+export async function listMyStaff(actorId: number) {
   const owner = await prisma.shopOwnerProfile.findUnique({ where: { userId: actorId } });
   if (!owner) throw new AppError('Shop owner profile not found', 404);
 
@@ -174,13 +174,13 @@ export async function listMyStaff(actorId: string) {
   });
 }
 
-export async function getStaffById(id: string, actorId: string, role: UserRole) {
+export async function getStaffById(id: number, actorId: number, role: UserRole) {
   return assertStaffAccess(id, actorId, role);
 }
 
 export async function updateStaff(
-  id: string,
-  actorId: string,
+  id: number,
+  actorId: number,
   role: UserRole,
   data: {
     fullName?: string;
@@ -190,7 +190,7 @@ export async function updateStaff(
     supportedVehicles?: VehicleType;
     skills?: string;
     isActive?: boolean;
-    shopId?: string;
+    shopId?: number;
   },
 ) {
   const staff = await assertStaffAccess(id, actorId, role);
@@ -236,8 +236,8 @@ export async function updateStaff(
 }
 
 export async function setAvailability(
-  id: string,
-  actorId: string,
+  id: number,
+  actorId: number,
   role: UserRole,
   availability: StaffAvailability,
 ) {
@@ -249,7 +249,7 @@ export async function setAvailability(
   });
 }
 
-export async function deleteStaff(id: string, actorId: string, role: UserRole) {
+export async function deleteStaff(id: number, actorId: number, role: UserRole) {
   const staff = await assertStaffAccess(id, actorId, role);
 
   const activeAssignment = await prisma.mechanicAssignment.findFirst({
@@ -291,8 +291,8 @@ export async function deleteStaff(id: string, actorId: string, role: UserRole) {
 }
 
 export async function uploadStaffAvatar(
-  id: string,
-  actorId: string,
+  id: number,
+  actorId: number,
   role: UserRole,
   filename: string,
 ) {
@@ -306,8 +306,8 @@ export async function uploadStaffAvatar(
 }
 
 export async function listAvailableForShop(
-  shopId: string,
-  actorId: string,
+  shopId: number,
+  actorId: number,
   role: UserRole,
   vehicleType?: VehicleType,
 ) {

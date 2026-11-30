@@ -11,18 +11,18 @@ router.use(authenticate);
 
 router.get(
   '/:bookingId',
-  validate([param('bookingId').isUUID()]),
+  validate([param('bookingId').isInt({ min: 1 }).toInt()]),
   controller.getMessages,
 );
 router.post(
   '/:bookingId',
-  validate([param('bookingId').isUUID()]),
+  validate([param('bookingId').isInt({ min: 1 }).toInt()]),
   upload.single('image'),
   controller.send,
 );
 router.post(
   '/:bookingId/ensure',
-  validate([param('bookingId').isUUID()]),
+  validate([param('bookingId').isInt({ min: 1 }).toInt()]),
   controller.ensure,
 );
 

@@ -27,13 +27,13 @@ router.post(
 router.get(
   '/shop/:shopId',
   authorize(UserRole.SHOP_OWNER, UserRole.ADMIN),
-  validate([param('shopId').isUUID()]),
+  validate([param('shopId').isInt({ min: 1 }).toInt()]),
   controller.listByShop,
 );
 router.get(
   '/shop/:shopId/available',
   authorize(UserRole.SHOP_OWNER, UserRole.ADMIN),
-  validate([param('shopId').isUUID()]),
+  validate([param('shopId').isInt({ min: 1 }).toInt()]),
   controller.listAvailable,
 );
 

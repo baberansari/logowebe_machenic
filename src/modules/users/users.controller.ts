@@ -20,7 +20,7 @@ export async function list(req: Request, res: Response, next: NextFunction) {
 
 export async function getById(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await usersService.getUserById(String(req.params.id));
+    const user = await usersService.getUserById(Number(req.params.id));
     return ok(res, user);
   } catch (err) {
     return next(err);
@@ -49,7 +49,7 @@ export async function uploadAvatar(req: Request, res: Response, next: NextFuncti
 export async function updateStatus(req: Request, res: Response, next: NextFunction) {
   try {
     const user = await usersService.updateAccountStatus(
-      String(req.params.id),
+      Number(req.params.id),
       req.body.accountStatus as AccountStatus,
     );
     return ok(res, user, 'Account status updated');
@@ -69,7 +69,7 @@ export async function deleteMe(req: Request, res: Response, next: NextFunction) 
 
 export async function deleteById(req: Request, res: Response, next: NextFunction) {
   try {
-    const result = await usersService.deleteAccount(String(req.params.id));
+    const result = await usersService.deleteAccount(Number(req.params.id));
     return ok(res, result, result.message);
   } catch (err) {
     return next(err);

@@ -6,7 +6,7 @@ import { AppError } from '../../utils/AppError';
 export async function getMessages(req: Request, res: Response, next: NextFunction) {
   try {
     const result = await chatService.listMessages(
-      String(req.params.bookingId),
+      Number(req.params.bookingId),
       req.user!.id,
       req.user!.role,
       {
@@ -23,7 +23,7 @@ export async function getMessages(req: Request, res: Response, next: NextFunctio
 export async function send(req: Request, res: Response, next: NextFunction) {
   try {
     const message = await chatService.sendMessage(
-      String(req.params.bookingId),
+      Number(req.params.bookingId),
       req.user!.id,
       req.user!.role,
       {
@@ -40,7 +40,7 @@ export async function send(req: Request, res: Response, next: NextFunction) {
 export async function ensure(req: Request, res: Response, next: NextFunction) {
   try {
     const conversation = await chatService.getOrCreateConversation(
-      String(req.params.bookingId),
+      Number(req.params.bookingId),
       req.user!.id,
       req.user!.role,
     );

@@ -127,7 +127,7 @@ export async function loginUser(input: LoginInput) {
   return { user: sanitizeUser(user), token };
 }
 
-export async function updateFcmToken(userId: string, fcmToken: string) {
+export async function updateFcmToken(userId: number, fcmToken: string) {
   const token = (fcmToken || '').trim();
   if (!token) throw new AppError('fcmToken is required', 400);
 
@@ -138,7 +138,7 @@ export async function updateFcmToken(userId: string, fcmToken: string) {
   return sanitizeUser(user);
 }
 
-export async function getMe(userId: string) {
+export async function getMe(userId: number) {
   const user = await prisma.user.findFirst({
     where: { id: userId, deletedAt: null },
     include: {
@@ -153,7 +153,7 @@ export async function getMe(userId: string) {
 }
 
 export async function changePassword(
-  userId: string,
+  userId: number,
   currentPassword: string,
   newPassword: string,
 ) {

@@ -25,7 +25,7 @@ export async function listMine(req: Request, res: Response, next: NextFunction) 
 export async function listByShop(req: Request, res: Response, next: NextFunction) {
   try {
     const staff = await staffService.listStaffByShop(
-      String(req.params.shopId),
+      Number(req.params.shopId),
       req.user!.id,
       req.user!.role,
     );
@@ -38,7 +38,7 @@ export async function listByShop(req: Request, res: Response, next: NextFunction
 export async function listAvailable(req: Request, res: Response, next: NextFunction) {
   try {
     const staff = await staffService.listAvailableForShop(
-      String(req.params.shopId),
+      Number(req.params.shopId),
       req.user!.id,
       req.user!.role,
       req.query.vehicleType as VehicleType | undefined,
@@ -52,7 +52,7 @@ export async function listAvailable(req: Request, res: Response, next: NextFunct
 export async function getById(req: Request, res: Response, next: NextFunction) {
   try {
     const staff = await staffService.getStaffById(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
     );
@@ -65,7 +65,7 @@ export async function getById(req: Request, res: Response, next: NextFunction) {
 export async function update(req: Request, res: Response, next: NextFunction) {
   try {
     const staff = await staffService.updateStaff(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       req.body,
@@ -79,7 +79,7 @@ export async function update(req: Request, res: Response, next: NextFunction) {
 export async function setAvailability(req: Request, res: Response, next: NextFunction) {
   try {
     const staff = await staffService.setAvailability(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       req.body.availability as StaffAvailability,
@@ -93,7 +93,7 @@ export async function setAvailability(req: Request, res: Response, next: NextFun
 export async function remove(req: Request, res: Response, next: NextFunction) {
   try {
     const result = await staffService.deleteStaff(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
     );
@@ -107,7 +107,7 @@ export async function uploadAvatar(req: Request, res: Response, next: NextFuncti
   try {
     if (!req.file) throw new AppError('Image is required', 400);
     const staff = await staffService.uploadStaffAvatar(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       req.file.filename,

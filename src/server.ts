@@ -20,7 +20,7 @@ async function bootstrap() {
         (socket.handshake.headers.authorization || '').replace('Bearer ', '');
       if (!token) return next();
       const payload = verifyToken(token);
-      (socket as unknown as { userId?: string }).userId = payload.id;
+      (socket as unknown as { userId?: number }).userId = payload.id;
       return next();
     } catch {
       return next();
@@ -28,18 +28,18 @@ async function bootstrap() {
   });
 
   io.on('connection', (socket) => {
-    const userId = (socket as unknown as { userId?: string }).userId;
+    const userId = (socket as unknown as { userId?: number }).userId;
     if (userId) socket.join(`user:${userId}`);
 
     socket.on('join:user', (id: string) => {
       if (id) socket.join(`user:${id}`);
     });
 
-    socket.on('join:booking', (bookingId: string) => {
+    socket.on('join:booking', (bookingId: number) => {
       if (bookingId) socket.join(`booking:${bookingId}`);
     });
 
-    socket.on('leave:booking', (bookingId: string) => {
+    socket.on('leave:booking', (bookingId: number) => {
       if (bookingId) socket.leave(`booking:${bookingId}`);
     });
 

@@ -5,7 +5,7 @@ import { prisma } from '../config/database';
  * Device tokens are stored on users.fcmToken at login.
  */
 export async function sendPushToUser(
-  userId: string,
+  userId: number,
   notification: { title: string; body: string; data?: Record<string, string> },
 ) {
   const user = await prisma.user.findUnique({
@@ -40,7 +40,7 @@ export async function sendPushToUser(
 }
 
 export async function notifyUser(
-  userId: string,
+  userId: number,
   input: {
     type: string;
     title: string;

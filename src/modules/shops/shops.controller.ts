@@ -43,7 +43,7 @@ export async function listPublic(req: Request, res: Response, next: NextFunction
 
 export async function getById(req: Request, res: Response, next: NextFunction) {
   try {
-    const shop = await shopsService.getShopById(String(req.params.id));
+    const shop = await shopsService.getShopById(Number(req.params.id));
     return ok(res, shop);
   } catch (err) {
     return next(err);
@@ -53,7 +53,7 @@ export async function getById(req: Request, res: Response, next: NextFunction) {
 export async function update(req: Request, res: Response, next: NextFunction) {
   try {
     const shop = await shopsService.updateShop(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       req.body,
@@ -67,7 +67,7 @@ export async function update(req: Request, res: Response, next: NextFunction) {
 export async function toggleOpen(req: Request, res: Response, next: NextFunction) {
   try {
     const shop = await shopsService.setShopOpen(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       Boolean(req.body.isOpen),
@@ -81,7 +81,7 @@ export async function toggleOpen(req: Request, res: Response, next: NextFunction
 export async function remove(req: Request, res: Response, next: NextFunction) {
   try {
     const result = await shopsService.deleteShop(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
     );
@@ -98,7 +98,7 @@ export async function uploadImage(req: Request, res: Response, next: NextFunctio
       | 'logo'
       | 'coverImage';
     const shop = await shopsService.uploadShopImage(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       field,
@@ -113,7 +113,7 @@ export async function uploadImage(req: Request, res: Response, next: NextFunctio
 export async function setHours(req: Request, res: Response, next: NextFunction) {
   try {
     const shop = await shopsService.setShopHours(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       req.body.hours,
@@ -127,7 +127,7 @@ export async function setHours(req: Request, res: Response, next: NextFunction) 
 export async function addHoliday(req: Request, res: Response, next: NextFunction) {
   try {
     const holiday = await shopsService.addHoliday(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       req.body.date,
@@ -142,8 +142,8 @@ export async function addHoliday(req: Request, res: Response, next: NextFunction
 export async function removeHoliday(req: Request, res: Response, next: NextFunction) {
   try {
     const result = await shopsService.removeHoliday(
-      String(req.params.id),
-      String(req.params.holidayId),
+      Number(req.params.id),
+      Number(req.params.holidayId),
       req.user!.id,
       req.user!.role,
     );

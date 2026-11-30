@@ -2,13 +2,13 @@ import { VehicleType } from '@prisma/client';
 import { prisma } from '../../config/database';
 import { AppError } from '../../utils/AppError';
 
-async function getCustomerProfile(userId: string) {
+async function getCustomerProfile(userId: number) {
   const profile = await prisma.customerProfile.findUnique({ where: { userId } });
   if (!profile) throw new AppError('Customer profile not found', 404);
   return profile;
 }
 
-export async function listVehicles(userId: string) {
+export async function listVehicles(userId: number) {
   const customer = await getCustomerProfile(userId);
   return prisma.vehicle.findMany({
     where: { customerId: customer.id, deletedAt: null },
@@ -16,7 +16,7 @@ export async function listVehicles(userId: string) {
   });
 }
 
-export async function getVehicle(userId: string, id: string) {
+export async function getVehicle(userId: number, id: number) {
   const customer = await getCustomerProfile(userId);
   const vehicle = await prisma.vehicle.findFirst({
     where: { id, customerId: customer.id, deletedAt: null },
@@ -26,7 +26,7 @@ export async function getVehicle(userId: string, id: string) {
 }
 
 export async function createVehicle(
-  userId: string,
+  userId: number,
   data: {
     type: VehicleType;
     brand: string;
@@ -53,8 +53,8 @@ export async function createVehicle(
 }
 
 export async function updateVehicle(
-  userId: string,
-  id: string,
+  userId: number,
+  id: number,
   data: Partial<{
     type: VehicleType;
     brand: string;
@@ -80,7 +80,7 @@ export async function updateVehicle(
   });
 }
 
-export async function deleteVehicle(userId: string, id: string) {
+export async function deleteVehicle(userId: number, id: number) {
   await getVehicle(userId, id);
   await prisma.vehicle.update({
     where: { id },

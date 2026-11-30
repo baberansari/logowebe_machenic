@@ -35,7 +35,7 @@ export async function listOwner(req: Request, res: Response, next: NextFunction)
       status: req.query.status as string | undefined,
       page: Number(req.query.page),
       limit: Number(req.query.limit),
-      shopId: req.query.shopId as string | undefined,
+      shopId: req.query.shopId ? Number(req.query.shopId) : undefined,
     });
     return ok(res, result);
   } catch (err) {
@@ -46,7 +46,7 @@ export async function listOwner(req: Request, res: Response, next: NextFunction)
 export async function getById(req: Request, res: Response, next: NextFunction) {
   try {
     const booking = await bookingsService.getBooking(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
     );
@@ -59,7 +59,7 @@ export async function getById(req: Request, res: Response, next: NextFunction) {
 export async function accept(req: Request, res: Response, next: NextFunction) {
   try {
     const booking = await bookingsService.acceptBooking(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
     );
@@ -72,7 +72,7 @@ export async function accept(req: Request, res: Response, next: NextFunction) {
 export async function reject(req: Request, res: Response, next: NextFunction) {
   try {
     const booking = await bookingsService.rejectBooking(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       req.body.reason,
@@ -86,7 +86,7 @@ export async function reject(req: Request, res: Response, next: NextFunction) {
 export async function assign(req: Request, res: Response, next: NextFunction) {
   try {
     const booking = await bookingsService.assignMechanic(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       req.body.staffId,
@@ -100,7 +100,7 @@ export async function assign(req: Request, res: Response, next: NextFunction) {
 export async function cancel(req: Request, res: Response, next: NextFunction) {
   try {
     const booking = await bookingsService.cancelBooking(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       req.body.reason,
@@ -114,7 +114,7 @@ export async function cancel(req: Request, res: Response, next: NextFunction) {
 export async function updateStatus(req: Request, res: Response, next: NextFunction) {
   try {
     const booking = await bookingsService.advanceStatus(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       req.body.status as BookingStatus,
@@ -129,7 +129,7 @@ export async function updateStatus(req: Request, res: Response, next: NextFuncti
 export async function submitPayment(req: Request, res: Response, next: NextFunction) {
   try {
     const booking = await bookingsService.submitPayment(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       {
@@ -145,7 +145,7 @@ export async function submitPayment(req: Request, res: Response, next: NextFunct
 
 export async function customerSubmitPayment(req: Request, res: Response, next: NextFunction) {
   try {
-    const booking = await bookingsService.customerSubmitPayment(String(req.params.id), req.user!.id, {
+    const booking = await bookingsService.customerSubmitPayment(Number(req.params.id), req.user!.id, {
       method: req.body.method as PaymentMethod,
       transactionId: req.body.transactionId,
       rating: req.body.rating != null ? Number(req.body.rating) : undefined,
@@ -160,7 +160,7 @@ export async function customerSubmitPayment(req: Request, res: Response, next: N
 export async function confirmPayment(req: Request, res: Response, next: NextFunction) {
   try {
     const booking = await bookingsService.confirmPayment(
-      String(req.params.id),
+      Number(req.params.id),
       req.user!.id,
       req.user!.role,
       Boolean(req.body.received),

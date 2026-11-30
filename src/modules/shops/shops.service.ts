@@ -4,13 +4,13 @@ import { AppError } from '../../utils/AppError';
 import { publicUrl } from '../../middleware/upload';
 import { haversineKm } from '../../utils/geo';
 
-async function getOwnerProfileId(userId: string) {
+async function getOwnerProfileId(userId: number) {
   const profile = await prisma.shopOwnerProfile.findUnique({ where: { userId } });
   if (!profile) throw new AppError('Shop owner profile not found', 404);
   return profile;
 }
 
-async function assertShopOwnership(shopId: string, userId: string, role: UserRole) {
+async function assertShopOwnership(shopId: number, userId: number, role: UserRole) {
   const shop = await prisma.shop.findFirst({
     where: { id: shopId, deletedAt: null },
     include: { owner: true },
@@ -51,7 +51,7 @@ const shopInclude = {
 };
 
 export async function createShop(
-  userId: string,
+  userId: number,
   data: {
     name: string;
     description?: string;
@@ -107,7 +107,7 @@ export async function createShop(
   return shop;
 }
 
-export async function listMyShops(userId: string) {
+export async function listMyShops(userId: number) {
   const owner = await getOwnerProfileId(userId);
   return prisma.shop.findMany({
     where: { ownerId: owner.id, deletedAt: null },
@@ -231,7 +231,7 @@ export async function listPublicShops(query: {
   };
 }
 
-export async function getShopById(id: string) {
+export async function getShopById(id: number) {
   const shop = await prisma.shop.findFirst({
     where: { id, deletedAt: null },
     include: {
@@ -245,8 +245,8 @@ export async function getShopById(id: string) {
 }
 
 export async function updateShop(
-  shopId: string,
-  userId: string,
+  shopId: number,
+  userId: number,
   role: UserRole,
   data: Record<string, unknown>,
 ) {
@@ -287,8 +287,8 @@ export async function updateShop(
 }
 
 export async function setShopOpen(
-  shopId: string,
-  userId: string,
+  shopId: number,
+  userId: number,
   role: UserRole,
   isOpen: boolean,
 ) {
@@ -300,7 +300,7 @@ export async function setShopOpen(
   });
 }
 
-export async function deleteShop(shopId: string, userId: string, role: UserRole) {
+export async function deleteShop(shopId: number, userId: number, role: UserRole) {
   await assertShopOwnership(shopId, userId, role);
   await prisma.shop.update({
     where: { id: shopId },
@@ -310,8 +310,8 @@ export async function deleteShop(shopId: string, userId: string, role: UserRole)
 }
 
 export async function uploadShopImage(
-  shopId: string,
-  userId: string,
+  shopId: number,
+  userId: number,
   role: UserRole,
   field: 'logo' | 'coverImage',
   filename: string,
@@ -326,8 +326,8 @@ export async function uploadShopImage(
 }
 
 export async function setShopHours(
-  shopId: string,
-  userId: string,
+  shopId: number,
+  userId: number,
   role: UserRole,
   hours: Array<{ dayOfWeek: number; openTime: string; closeTime: string; isClosed?: boolean }>,
 ) {
@@ -350,8 +350,8 @@ export async function setShopHours(
 }
 
 export async function addHoliday(
-  shopId: string,
-  userId: string,
+  shopId: number,
+  userId: number,
   role: UserRole,
   date: string,
   reason?: string,
@@ -368,9 +368,9 @@ export async function addHoliday(
 }
 
 export async function removeHoliday(
-  shopId: string,
-  holidayId: string,
-  userId: string,
+  shopId: number,
+  holidayId: number,
+  userId: number,
   role: UserRole,
 ) {
   await assertShopOwnership(shopId, userId, role);

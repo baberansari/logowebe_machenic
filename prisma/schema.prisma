@@ -97,7 +97,7 @@ enum NotificationType {
 // ─── Users ───────────────────────────────────────────────────────────────────
 
 model User {
-  id            String          @id @default(uuid())
+  id            Int          @id @default(autoincrement())
   email         String          @unique
   phone         String          @unique
   passwordHash  String
@@ -134,8 +134,8 @@ model User {
 }
 
 model CustomerProfile {
-  id                String   @id @default(uuid())
-  userId            String   @unique
+  id                Int   @id @default(autoincrement())
+  userId            Int   @unique
   preferredVehicle  VehicleType?
   notes             String?  @db.Text
   createdAt         DateTime @default(now())
@@ -149,8 +149,8 @@ model CustomerProfile {
 }
 
 model ShopOwnerProfile {
-  id        String   @id @default(uuid())
-  userId    String   @unique
+  id        Int   @id @default(autoincrement())
+  userId    Int   @unique
   bio       String?  @db.Text
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -164,8 +164,8 @@ model ShopOwnerProfile {
 // ─── Shops ───────────────────────────────────────────────────────────────────
 
 model Shop {
-  id               String             @id @default(uuid())
-  ownerId          String
+  id               Int             @id @default(autoincrement())
+  ownerId          Int
   name             String
   logo             String?
   coverImage       String?
@@ -209,8 +209,8 @@ model Shop {
 }
 
 model ShopHour {
-  id        String @id @default(uuid())
-  shopId    String
+  id        Int @id @default(autoincrement())
+  shopId    Int
   dayOfWeek Int    // 0=Sun .. 6=Sat
   openTime  String
   closeTime String
@@ -223,8 +223,8 @@ model ShopHour {
 }
 
 model ShopHoliday {
-  id        String   @id @default(uuid())
-  shopId    String
+  id        Int   @id @default(autoincrement())
+  shopId    Int
   date      DateTime @db.Date
   reason    String?
   createdAt DateTime @default(now())
@@ -238,9 +238,9 @@ model ShopHoliday {
 // ─── Staff / Mechanics ───────────────────────────────────────────────────────
 
 model Staff {
-  id              String            @id @default(uuid())
-  userId          String            @unique
-  shopId          String
+  id              Int            @id @default(autoincrement())
+  userId          Int            @unique
+  shopId          Int
   specialization  String?
   experienceYears Int               @default(0)
   supportedVehicles VehicleType     @default(BOTH)
@@ -272,8 +272,8 @@ model Staff {
 // ─── Vehicles ────────────────────────────────────────────────────────────────
 
 model Vehicle {
-  id           String      @id @default(uuid())
-  customerId   String
+  id           Int      @id @default(autoincrement())
+  customerId   Int
   type         VehicleType
   brand        String
   model        String
@@ -295,7 +295,7 @@ model Vehicle {
 // ─── Services & Packages ─────────────────────────────────────────────────────
 
 model ServiceCategory {
-  id          String   @id @default(uuid())
+  id          Int   @id @default(autoincrement())
   name        String   @unique
   description String?
   icon        String?
@@ -309,9 +309,9 @@ model ServiceCategory {
 }
 
 model ShopService {
-  id          String      @id @default(uuid())
-  shopId      String
-  categoryId  String?
+  id          Int      @id @default(autoincrement())
+  shopId      Int
+  categoryId  Int?
   name        String
   description String?     @db.Text
   vehicleType VehicleType @default(BOTH)
@@ -334,8 +334,8 @@ model ShopService {
 }
 
 model Package {
-  id               String      @id @default(uuid())
-  shopId           String
+  id               Int      @id @default(autoincrement())
+  shopId           Int
   name             String
   description      String?     @db.Text
   vehicleType      VehicleType @default(BOTH)
@@ -360,9 +360,9 @@ model Package {
 }
 
 model PackageService {
-  id        String  @id @default(uuid())
-  packageId String
-  serviceId String
+  id        Int  @id @default(autoincrement())
+  packageId Int
+  serviceId Int
   priceSnap Decimal @db.Decimal(10, 2) // price at package creation
 
   package Package     @relation(fields: [packageId], references: [id], onDelete: Cascade)
@@ -375,11 +375,11 @@ model PackageService {
 // ─── Bookings / Orders ───────────────────────────────────────────────────────
 
 model Booking {
-  id              String        @id @default(uuid())
+  id              Int        @id @default(autoincrement())
   orderNumber     String        @unique
-  customerId      String
-  shopId          String
-  vehicleId       String?
+  customerId      Int
+  shopId          Int
+  vehicleId       Int?
   bookingType     BookingType
   status          BookingStatus @default(PENDING)
   vehicleType     VehicleType
@@ -399,7 +399,7 @@ model Booking {
   completedAt     DateTime?
   cancelledAt     DateTime?
   cancelReason    String?
-  cancelledBy     String?
+  cancelledBy     Int?
   rejectionReason String?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
@@ -424,9 +424,9 @@ model Booking {
 }
 
 model OrderService {
-  id          String  @id @default(uuid())
-  bookingId   String
-  serviceId   String?
+  id          Int  @id @default(autoincrement())
+  bookingId   Int
+  serviceId   Int?
   name        String  // snapshot
   price       Decimal @db.Decimal(10, 2) // snapshot
   durationMin Int?
@@ -439,9 +439,9 @@ model OrderService {
 }
 
 model OrderPackage {
-  id            String  @id @default(uuid())
-  bookingId     String
-  packageId     String?
+  id            Int  @id @default(autoincrement())
+  bookingId     Int
+  packageId     Int?
   name          String
   originalPrice Decimal @db.Decimal(10, 2)
   discountAmount Decimal @db.Decimal(10, 2)
@@ -455,9 +455,9 @@ model OrderPackage {
 }
 
 model MechanicAssignment {
-  id           String   @id @default(uuid())
-  bookingId    String   @unique
-  staffId      String
+  id           Int   @id @default(autoincrement())
+  bookingId    Int   @unique
+  staffId      Int
   assignedAt   DateTime @default(now())
   acceptedAt   DateTime?
   startedAt    DateTime?
@@ -473,11 +473,11 @@ model MechanicAssignment {
 }
 
 model OrderStatusHistory {
-  id         String        @id @default(uuid())
-  bookingId  String
+  id         Int        @id @default(autoincrement())
+  bookingId  Int
   fromStatus BookingStatus?
   toStatus   BookingStatus
-  changedBy  String?
+  changedBy  Int?
   note       String?
   createdAt  DateTime      @default(now())
 
@@ -488,9 +488,9 @@ model OrderStatusHistory {
 }
 
 model LocationHistory {
-  id        String   @id @default(uuid())
-  staffId   String
-  bookingId String?
+  id        Int   @id @default(autoincrement())
+  staffId   Int
+  bookingId Int?
   latitude  Decimal  @db.Decimal(10, 7)
   longitude Decimal  @db.Decimal(10, 7)
   speed     Decimal? @db.Decimal(8, 2)
@@ -507,8 +507,8 @@ model LocationHistory {
 // ─── Chat ────────────────────────────────────────────────────────────────────
 
 model ChatConversation {
-  id        String   @id @default(uuid())
-  bookingId String   @unique
+  id        Int   @id @default(autoincrement())
+  bookingId Int   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -520,9 +520,9 @@ model ChatConversation {
 }
 
 model ChatParticipant {
-  id             String    @id @default(uuid())
-  conversationId String
-  userId         String
+  id             Int    @id @default(autoincrement())
+  conversationId Int
+  userId         Int
   lastReadAt     DateTime?
   joinedAt       DateTime  @default(now())
 
@@ -534,9 +534,9 @@ model ChatParticipant {
 }
 
 model ChatMessage {
-  id             String    @id @default(uuid())
-  conversationId String
-  senderId       String
+  id             Int    @id @default(autoincrement())
+  conversationId Int
+  senderId       Int
   body           String?   @db.Text
   imageUrl       String?
   isRead         Boolean   @default(false)
@@ -553,8 +553,8 @@ model ChatMessage {
 // ─── Notifications ───────────────────────────────────────────────────────────
 
 model Notification {
-  id        String           @id @default(uuid())
-  userId    String
+  id        Int           @id @default(autoincrement())
+  userId    Int
   type      NotificationType
   title     String
   body      String           @db.Text
@@ -573,11 +573,11 @@ model Notification {
 // ─── Reviews ─────────────────────────────────────────────────────────────────
 
 model Review {
-  id           String   @id @default(uuid())
-  bookingId    String
-  authorId     String
-  shopId       String?
-  staffId      String?
+  id           Int   @id @default(autoincrement())
+  bookingId    Int
+  authorId     Int
+  shopId       Int?
+  staffId      Int?
   rating       Int      // 1-5
   comment      String?  @db.Text
   images       String?  @db.Text
@@ -601,12 +601,12 @@ model Review {
 // ─── Verification ────────────────────────────────────────────────────────────
 
 model VerificationRequest {
-  id          String             @id @default(uuid())
-  subjectId   String
+  id          Int             @id @default(autoincrement())
+  subjectId   Int
   subjectType String             // USER | SHOP | STAFF
   documents   String?            @db.Text
   status      VerificationStatus @default(PENDING)
-  reviewedBy  String?
+  reviewedBy  Int?
   reviewNote  String?
   reviewedAt  DateTime?
   createdAt   DateTime           @default(now())
@@ -622,17 +622,17 @@ model VerificationRequest {
 // ─── Payments ────────────────────────────────────────────────────────────────
 
 model Payment {
-  id            String         @id @default(uuid())
-  bookingId     String         @unique
+  id            Int         @id @default(autoincrement())
+  bookingId     Int         @unique
   amount        Decimal        @db.Decimal(10, 2)
   currency      String         @default("PKR")
   status        PaymentStatus  @default(PENDING)
   method        PaymentMethod?
   transactionId String?
   notes         String?        @db.Text
-  submittedBy   String?
+  submittedBy   Int?
   submittedAt   DateTime?
-  confirmedBy   String?
+  confirmedBy   Int?
   confirmedAt   DateTime?
   paidAt        DateTime?
   createdAt     DateTime       @default(now())
@@ -648,7 +648,7 @@ model Payment {
 // ─── Platform settings ───────────────────────────────────────────────────────
 
 model PlatformSetting {
-  id        String   @id @default(uuid())
+  id        Int   @id @default(autoincrement())
   key       String   @unique
   value     String   @db.Text
   updatedAt DateTime @updatedAt

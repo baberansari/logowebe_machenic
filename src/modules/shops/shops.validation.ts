@@ -20,7 +20,7 @@ export const createShopValidation = [
 ];
 
 export const updateShopValidation = [
-  param('id').isUUID(),
+  param('id').isInt({ min: 1 }).toInt(),
   body('name').optional().trim().isLength({ min: 1, max: 120 }),
   body('description').optional().trim().isString(),
   body('phone').optional().trim().notEmpty(),
@@ -40,15 +40,15 @@ export const updateShopValidation = [
   body('isOpen').optional().isBoolean(),
 ];
 
-export const shopIdParam = [param('id').isUUID().withMessage('Invalid shop id')];
+export const shopIdParam = [param('id').isInt({ min: 1 }).toInt().withMessage('Invalid shop id')];
 
 export const toggleOpenValidation = [
-  param('id').isUUID(),
+  param('id').isInt({ min: 1 }).toInt(),
   body('isOpen').isBoolean().withMessage('isOpen must be boolean'),
 ];
 
 export const hoursValidation = [
-  param('id').isUUID(),
+  param('id').isInt({ min: 1 }).toInt(),
   body('hours').isArray({ min: 1 }).withMessage('hours array required'),
   body('hours.*.dayOfWeek').isInt({ min: 0, max: 6 }),
   body('hours.*.openTime').matches(/^([01]\d|2[0-3]):([0-5]\d)$/),
@@ -57,9 +57,14 @@ export const hoursValidation = [
 ];
 
 export const holidayValidation = [
-  param('id').isUUID(),
+  param('id').isInt({ min: 1 }).toInt(),
   body('date').isISO8601().withMessage('Valid date required'),
   body('reason').optional().trim().isString(),
+];
+
+export const removeHolidayValidation = [
+  param('id').isInt({ min: 1 }).toInt(),
+  param('holidayId').isInt({ min: 1 }).toInt(),
 ];
 
 export const listShopsValidation = [

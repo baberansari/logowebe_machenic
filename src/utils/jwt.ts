@@ -4,7 +4,7 @@ import { env } from '../config/env';
 import { AuthUser } from '../types/express';
 
 export interface JwtPayload {
-  id: string;
+  id: number;
   email: string;
   role: UserRole;
   fullName: string;

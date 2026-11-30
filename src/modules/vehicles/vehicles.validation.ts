@@ -11,7 +11,7 @@ export const createVehicleValidation = [
 ];
 
 export const updateVehicleValidation = [
-  param('id').isUUID(),
+  param('id').isInt({ min: 1 }).toInt(),
   body('type').optional().isIn(['CAR', 'BIKE']),
   body('brand').optional().trim().notEmpty().isLength({ max: 80 }),
   body('model').optional().trim().notEmpty().isLength({ max: 80 }),
@@ -21,4 +21,4 @@ export const updateVehicleValidation = [
   body('images').optional().isArray(),
 ];
 
-export const vehicleIdParam = [param('id').isUUID().withMessage('Invalid vehicle id')];
+export const vehicleIdParam = [param('id').isInt({ min: 1 }).toInt().withMessage('Invalid vehicle id')];

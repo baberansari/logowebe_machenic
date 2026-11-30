@@ -49,7 +49,7 @@ export async function listUsers(query: {
   };
 }
 
-export async function getUserById(id: string) {
+export async function getUserById(id: number) {
   const user = await prisma.user.findFirst({
     where: { id, deletedAt: null },
     include: {
@@ -64,7 +64,7 @@ export async function getUserById(id: string) {
 }
 
 export async function updateProfile(
-  userId: string,
+  userId: number,
   data: {
     fullName?: string;
     phone?: string;
@@ -105,7 +105,7 @@ export async function updateProfile(
   return sanitizeUser(user);
 }
 
-export async function updateProfileImage(userId: string, filename: string) {
+export async function updateProfileImage(userId: number, filename: string) {
   const url = publicUrl(filename);
   const user = await prisma.user.update({
     where: { id: userId },
@@ -114,7 +114,7 @@ export async function updateProfileImage(userId: string, filename: string) {
   return sanitizeUser(user);
 }
 
-export async function updateAccountStatus(id: string, accountStatus: AccountStatus) {
+export async function updateAccountStatus(id: number, accountStatus: AccountStatus) {
   const user = await prisma.user.findFirst({ where: { id, deletedAt: null } });
   if (!user) throw new AppError('User not found', 404);
   if (user.role === UserRole.ADMIN) {
@@ -128,7 +128,7 @@ export async function updateAccountStatus(id: string, accountStatus: AccountStat
   return sanitizeUser(updated);
 }
 
-export async function deleteAccount(userId: string) {
+export async function deleteAccount(userId: number) {
   const user = await prisma.user.findFirst({ where: { id: userId, deletedAt: null } });
   if (!user) throw new AppError('User not found', 404);
 

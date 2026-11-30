@@ -11,6 +11,7 @@ import {
   toggleOpenValidation,
   hoursValidation,
   holidayValidation,
+  removeHolidayValidation,
   listShopsValidation,
 } from './shops.validation';
 
@@ -69,6 +70,7 @@ router.post(
 router.delete(
   '/:id/holidays/:holidayId',
   authorize(UserRole.SHOP_OWNER, UserRole.ADMIN),
+  validate(removeHolidayValidation),
   controller.removeHoliday,
 );
 

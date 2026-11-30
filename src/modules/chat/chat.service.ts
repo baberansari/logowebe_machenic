@@ -5,7 +5,7 @@ import { emitToBooking, emitToUser } from '../../utils/realtime';
 import { notifyUser } from '../../utils/fcm';
 import { publicUrl } from '../../middleware/upload';
 
-async function assertBookingChatAccess(bookingId: string, userId: string, role: UserRole) {
+async function assertBookingChatAccess(bookingId: number, userId: number, role: UserRole) {
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
     include: {
@@ -26,7 +26,7 @@ async function assertBookingChatAccess(bookingId: string, userId: string, role: 
   return booking;
 }
 
-export async function getOrCreateConversation(bookingId: string, userId: string, role: UserRole) {
+export async function getOrCreateConversation(bookingId: number, userId: number, role: UserRole) {
   const booking = await assertBookingChatAccess(bookingId, userId, role);
 
   let conversation = await prisma.chatConversation.findUnique({
@@ -43,7 +43,7 @@ export async function getOrCreateConversation(bookingId: string, userId: string,
   });
 
   if (!conversation) {
-    const participantIds = new Set<string>([
+    const participantIds = new Set<number>([
       booking.customer.userId,
       booking.shop.owner.userId,
     ]);
@@ -55,7 +55,7 @@ export async function getOrCreateConversation(bookingId: string, userId: string,
       data: {
         bookingId,
         participants: {
-          create: [...participantIds].map((id) => ({ userId: id })),
+          create: [...participantIds].map((uid) => ({ userId: uid })),
         },
       },
       include: {
@@ -98,8 +98,8 @@ export async function getOrCreateConversation(bookingId: string, userId: string,
 }
 
 export async function listMessages(
-  bookingId: string,
-  userId: string,
+  bookingId: number,
+  userId: number,
   role: UserRole,
   query: { page?: number; limit?: number },
 ) {
@@ -136,8 +136,8 @@ export async function listMessages(
 }
 
 export async function sendMessage(
-  bookingId: string,
-  userId: string,
+  bookingId: number,
+  userId: number,
   role: UserRole,
   input: { body?: string; imageFilename?: string },
 ) {
