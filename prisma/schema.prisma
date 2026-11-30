@@ -1,0 +1,657 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  CUSTOMER
+  SHOP_OWNER
+  STAFF
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum VehicleType {
+  CAR
+  BIKE
+  BOTH
+}
+
+enum StaffAvailability {
+  AVAILABLE
+  BUSY
+  OFFLINE
+  ON_THE_WAY
+  WORKING
+  ON_LEAVE
+}
+
+enum BookingType {
+  ROADSIDE
+  SHOP
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  MECHANIC_ASSIGNED
+  ON_THE_WAY
+  ARRIVED
+  IN_PROGRESS
+  AWAITING_PAYMENT
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUBMITTED
+  CONFIRMED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  ONLINE
+  EASYPAISA
+}
+
+enum NotificationType {
+  BOOKING_SUBMITTED
+  BOOKING_ACCEPTED
+  BOOKING_REJECTED
+  MECHANIC_ASSIGNED
+  MECHANIC_ON_THE_WAY
+  MECHANIC_ARRIVED
+  REPAIR_STARTED
+  REPAIR_COMPLETED
+  PAYMENT_SUBMITTED
+  PAYMENT_CONFIRMED
+  ORDER_CANCELLED
+  NEW_CHAT_MESSAGE
+  NEW_REVIEW
+  ASSIGNMENT
+  SYSTEM
+}
+
+// ─── Users ───────────────────────────────────────────────────────────────────
+
+model User {
+  id            String          @id @default(uuid())
+  email         String          @unique
+  phone         String          @unique
+  passwordHash  String
+  fullName      String
+  profileImage  String?
+  role          UserRole
+  accountStatus AccountStatus   @default(ACTIVE)
+  address       String?         @db.Text
+  city          String?
+  area          String?
+  postalCode    String?
+  latitude      Decimal?        @db.Decimal(10, 7)
+  longitude     Decimal?        @db.Decimal(10, 7)
+  verification  VerificationStatus @default(PENDING)
+  fcmToken      String?
+  lastLoginAt   DateTime?
+  deletedAt     DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  customerProfile  CustomerProfile?
+  shopOwnerProfile ShopOwnerProfile?
+  staffProfile     Staff?
+  notifications    Notification[]
+  sentMessages     ChatMessage[]      @relation("MessageSender")
+  chatParticipants ChatParticipant[]
+  verificationReqs VerificationRequest[] @relation("VerificationSubject")
+  reviewedReviews  Review[]           @relation("ReviewAuthor")
+
+  @@index([role])
+  @@index([accountStatus])
+  @@index([verification])
+  @@map("users")
+}
+
+model CustomerProfile {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  preferredVehicle  VehicleType?
+  notes             String?  @db.Text
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicles Vehicle[]
+  bookings Booking[]
+
+  @@map("customer_profiles")
+}
+
+model ShopOwnerProfile {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  bio       String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shops Shop[]
+
+  @@map("shop_owner_profiles")
+}
+
+// ─── Shops ───────────────────────────────────────────────────────────────────
+
+model Shop {
+  id               String             @id @default(uuid())
+  ownerId          String
+  name             String
+  logo             String?
+  coverImage       String?
+  description      String?            @db.Text
+  phone            String
+  whatsapp         String?
+  email            String?
+  address          String             @db.Text
+  city             String
+  area             String?
+  postalCode       String?
+  latitude         Decimal            @db.Decimal(10, 7)
+  longitude        Decimal            @db.Decimal(10, 7)
+  openingTime      String?            // "09:00"
+  closingTime      String?            // "18:00"
+  isOpen           Boolean            @default(false)
+  isActive         Boolean            @default(true)
+  supportsCars     Boolean            @default(true)
+  supportsBikes    Boolean            @default(true)
+  verification     VerificationStatus @default(PENDING)
+  avgRating        Decimal            @default(0) @db.Decimal(3, 2)
+  reviewCount      Int                @default(0)
+  deletedAt        DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  owner            ShopOwnerProfile   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  hours            ShopHour[]
+  holidays         ShopHoliday[]
+  staff            Staff[]
+  services         ShopService[]
+  packages         Package[]
+  bookings         Booking[]
+  reviews          Review[]
+
+  @@index([ownerId])
+  @@index([city])
+  @@index([isActive, isOpen])
+  @@index([latitude, longitude])
+  @@map("shops")
+}
+
+model ShopHour {
+  id        String @id @default(uuid())
+  shopId    String
+  dayOfWeek Int    // 0=Sun .. 6=Sat
+  openTime  String
+  closeTime String
+  isClosed  Boolean @default(false)
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, dayOfWeek])
+  @@map("shop_hours")
+}
+
+model ShopHoliday {
+  id        String   @id @default(uuid())
+  shopId    String
+  date      DateTime @db.Date
+  reason    String?
+  createdAt DateTime @default(now())
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, date])
+  @@map("shop_holidays")
+}
+
+// ─── Staff / Mechanics ───────────────────────────────────────────────────────
+
+model Staff {
+  id              String            @id @default(uuid())
+  userId          String            @unique
+  shopId          String
+  specialization  String?
+  experienceYears Int               @default(0)
+  supportedVehicles VehicleType     @default(BOTH)
+  skills          String?           @db.Text
+  availability    StaffAvailability @default(OFFLINE)
+  isActive        Boolean           @default(true)
+  verification    VerificationStatus @default(PENDING)
+  avgRating       Decimal           @default(0) @db.Decimal(3, 2)
+  reviewCount     Int               @default(0)
+  currentLat      Decimal?          @db.Decimal(10, 7)
+  currentLng      Decimal?          @db.Decimal(10, 7)
+  lastLocationAt  DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shop         Shop                 @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  assignments  MechanicAssignment[]
+  reviews      Review[]             @relation("MechanicReviews")
+  locationLogs LocationHistory[]
+
+  @@index([shopId])
+  @@index([availability])
+  @@index([isActive])
+  @@map("staff")
+}
+
+// ─── Vehicles ────────────────────────────────────────────────────────────────
+
+model Vehicle {
+  id           String      @id @default(uuid())
+  customerId   String
+  type         VehicleType
+  brand        String
+  model        String
+  year         Int?
+  registration String?
+  engineDetails String?
+  images       String?     @db.Text // JSON array of URLs
+  deletedAt    DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  customer CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  @@index([customerId])
+  @@map("vehicles")
+}
+
+// ─── Services & Packages ─────────────────────────────────────────────────────
+
+model ServiceCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  icon        String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  services ShopService[]
+
+  @@map("service_categories")
+}
+
+model ShopService {
+  id          String      @id @default(uuid())
+  shopId      String
+  categoryId  String?
+  name        String
+  description String?     @db.Text
+  vehicleType VehicleType @default(BOTH)
+  price       Decimal     @db.Decimal(10, 2)
+  durationMin Int         @default(60)
+  images      String?     @db.Text
+  isActive    Boolean     @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  shop     Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  category ServiceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  packageItems PackageService[]
+  orderServices OrderService[]
+
+  @@index([shopId])
+  @@index([isActive])
+  @@map("shop_services")
+}
+
+model Package {
+  id               String      @id @default(uuid())
+  shopId           String
+  name             String
+  description      String?     @db.Text
+  vehicleType      VehicleType @default(BOTH)
+  originalPrice    Decimal     @db.Decimal(10, 2)
+  discountAmount   Decimal     @db.Decimal(10, 2)
+  discountPercent  Decimal     @db.Decimal(5, 2)
+  finalPrice       Decimal     @db.Decimal(10, 2)
+  validFrom        DateTime?
+  validUntil       DateTime?
+  isActive         Boolean     @default(true)
+  deletedAt        DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  shop     Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  services PackageService[]
+  orderPackages OrderPackage[]
+
+  @@index([shopId])
+  @@index([isActive])
+  @@map("packages")
+}
+
+model PackageService {
+  id        String  @id @default(uuid())
+  packageId String
+  serviceId String
+  priceSnap Decimal @db.Decimal(10, 2) // price at package creation
+
+  package Package     @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  service ShopService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, serviceId])
+  @@map("package_services")
+}
+
+// ─── Bookings / Orders ───────────────────────────────────────────────────────
+
+model Booking {
+  id              String        @id @default(uuid())
+  orderNumber     String        @unique
+  customerId      String
+  shopId          String
+  vehicleId       String?
+  bookingType     BookingType
+  status          BookingStatus @default(PENDING)
+  vehicleType     VehicleType
+  issueDescription String?      @db.Text
+  issueImages     String?       @db.Text // JSON
+  issueVideos     String?       @db.Text
+  customerLat     Decimal?      @db.Decimal(10, 7)
+  customerLng     Decimal?      @db.Decimal(10, 7)
+  customerAddress String?       @db.Text
+  distanceKm      Decimal?      @db.Decimal(8, 2)
+  subtotal        Decimal       @default(0) @db.Decimal(10, 2)
+  discountTotal   Decimal       @default(0) @db.Decimal(10, 2)
+  totalPrice      Decimal       @default(0) @db.Decimal(10, 2)
+  currency        String        @default("PKR")
+  scheduledAt     DateTime?
+  acceptedAt      DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  cancelledBy     String?
+  rejectionReason String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  customer    CustomerProfile     @relation(fields: [customerId], references: [id])
+  shop        Shop                @relation(fields: [shopId], references: [id])
+  vehicle     Vehicle?            @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  services    OrderService[]
+  packages    OrderPackage[]
+  assignment  MechanicAssignment?
+  statusLogs  OrderStatusHistory[]
+  conversation ChatConversation?
+  reviews     Review[]
+  payment     Payment?
+
+  @@index([customerId])
+  @@index([shopId])
+  @@index([status])
+  @@index([bookingType])
+  @@index([createdAt])
+  @@map("bookings")
+}
+
+model OrderService {
+  id          String  @id @default(uuid())
+  bookingId   String
+  serviceId   String?
+  name        String  // snapshot
+  price       Decimal @db.Decimal(10, 2) // snapshot
+  durationMin Int?
+
+  booking Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  service ShopService? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@map("order_services")
+}
+
+model OrderPackage {
+  id            String  @id @default(uuid())
+  bookingId     String
+  packageId     String?
+  name          String
+  originalPrice Decimal @db.Decimal(10, 2)
+  discountAmount Decimal @db.Decimal(10, 2)
+  finalPrice    Decimal @db.Decimal(10, 2)
+
+  booking Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  package Package? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@map("order_packages")
+}
+
+model MechanicAssignment {
+  id           String   @id @default(uuid())
+  bookingId    String   @unique
+  staffId      String
+  assignedAt   DateTime @default(now())
+  acceptedAt   DateTime?
+  startedAt    DateTime?
+  arrivedAt    DateTime?
+  completedAt  DateTime?
+  notes        String?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  staff   Staff   @relation(fields: [staffId], references: [id])
+
+  @@index([staffId])
+  @@map("mechanic_assignments")
+}
+
+model OrderStatusHistory {
+  id         String        @id @default(uuid())
+  bookingId  String
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  changedBy  String?
+  note       String?
+  createdAt  DateTime      @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("order_status_history")
+}
+
+model LocationHistory {
+  id        String   @id @default(uuid())
+  staffId   String
+  bookingId String?
+  latitude  Decimal  @db.Decimal(10, 7)
+  longitude Decimal  @db.Decimal(10, 7)
+  speed     Decimal? @db.Decimal(8, 2)
+  heading   Decimal? @db.Decimal(8, 2)
+  recordedAt DateTime @default(now())
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, recordedAt])
+  @@index([bookingId])
+  @@map("location_history")
+}
+
+// ─── Chat ────────────────────────────────────────────────────────────────────
+
+model ChatConversation {
+  id        String   @id @default(uuid())
+  bookingId String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  booking      Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  participants ChatParticipant[]
+  messages     ChatMessage[]
+
+  @@map("chat_conversations")
+}
+
+model ChatParticipant {
+  id             String    @id @default(uuid())
+  conversationId String
+  userId         String
+  lastReadAt     DateTime?
+  joinedAt       DateTime  @default(now())
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@map("chat_participants")
+}
+
+model ChatMessage {
+  id             String    @id @default(uuid())
+  conversationId String
+  senderId       String
+  body           String?   @db.Text
+  imageUrl       String?
+  isRead         Boolean   @default(false)
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User             @relation("MessageSender", fields: [senderId], references: [id])
+
+  @@index([conversationId, createdAt])
+  @@map("chat_messages")
+}
+
+// ─── Notifications ───────────────────────────────────────────────────────────
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String           @db.Text
+  data      String?          @db.Text // JSON payload
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+// ─── Reviews ─────────────────────────────────────────────────────────────────
+
+model Review {
+  id           String   @id @default(uuid())
+  bookingId    String
+  authorId     String
+  shopId       String?
+  staffId      String?
+  rating       Int      // 1-5
+  comment      String?  @db.Text
+  images       String?  @db.Text
+  ownerResponse String? @db.Text
+  respondedAt  DateTime?
+  isVisible    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  author  User    @relation("ReviewAuthor", fields: [authorId], references: [id])
+  shop    Shop?   @relation(fields: [shopId], references: [id], onDelete: SetNull)
+  staff   Staff?  @relation("MechanicReviews", fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([shopId])
+  @@index([staffId])
+  @@index([bookingId])
+  @@map("reviews")
+}
+
+// ─── Verification ────────────────────────────────────────────────────────────
+
+model VerificationRequest {
+  id          String             @id @default(uuid())
+  subjectId   String
+  subjectType String             // USER | SHOP | STAFF
+  documents   String?            @db.Text
+  status      VerificationStatus @default(PENDING)
+  reviewedBy  String?
+  reviewNote  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  subject User @relation("VerificationSubject", fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([subjectType])
+  @@map("verification_requests")
+}
+
+// ─── Payments ────────────────────────────────────────────────────────────────
+
+model Payment {
+  id            String         @id @default(uuid())
+  bookingId     String         @unique
+  amount        Decimal        @db.Decimal(10, 2)
+  currency      String         @default("PKR")
+  status        PaymentStatus  @default(PENDING)
+  method        PaymentMethod?
+  transactionId String?
+  notes         String?        @db.Text
+  submittedBy   String?
+  submittedAt   DateTime?
+  confirmedBy   String?
+  confirmedAt   DateTime?
+  paidAt        DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([method])
+  @@map("payments")
+}
+
+// ─── Platform settings ───────────────────────────────────────────────────────
+
+model PlatformSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+
+  @@map("platform_settings")
+}
