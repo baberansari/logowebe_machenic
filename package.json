@@ -10,6 +10,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node app.js",
+    "ts:install": "npm install typescript --save-dev",
     "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
     "prisma:migrate": "prisma migrate dev",
     "prisma:push": "prisma db push --schema=prisma/schema.prisma",
