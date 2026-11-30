@@ -50,9 +50,12 @@ async function bootstrap() {
 
   (global as unknown as { io: SocketServer }).io = io;
 
-  server.listen(env.port, '0.0.0.0', () => {
-    console.log(`FindMachenic API listening on http://0.0.0.0:${env.port}`);
-    console.log(`LAN access: http://192.168.18.28:${env.port}`);
+  // cPanel / Passenger injects PORT — always prefer process.env.PORT in production
+  const port = Number(process.env.PORT) || env.port;
+  const host = process.env.HOST || '0.0.0.0';
+
+  server.listen(port, host, () => {
+    console.log(`FindMachenic API listening on http://${host}:${port}`);
   });
 }
 
